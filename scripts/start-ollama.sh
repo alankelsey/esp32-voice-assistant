@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start Ollama listening on the LAN and smoke-test the OpenAI-compatible endpoint.
 # Usage: scripts/start-ollama.sh [model]   (default qwen3:8b)
+# macOS only. On Linux, Ollama runs as a systemd service and the server reaches it on 127.0.0.1.
 set -euo pipefail
 MODEL="${1:-qwen3:8b}"
 IP="$(ipconfig getifaddr en0 || ipconfig getifaddr en1)"

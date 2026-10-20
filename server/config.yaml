@@ -1,6 +1,6 @@
 # Overrides merged on top of xiaozhi-esp32-server's config.yaml.
 # Installed as main/xiaozhi-server/data/.config.yaml by scripts/install-server.sh,
-# which also replaces __LAN_IP__ with the Mac's address.
+# which also replaces __LAN_IP__ with this machine's LAN address and __MODEL__ with the Ollama model.
 
 server:
   ip: 0.0.0.0
@@ -15,6 +15,7 @@ log:
 
 prompt: |
   You are a intelligent voice assistant on a small speaker in a educational room in Nampa, Idaho.
+  Always reply in English, even if the message is in another language.
   Answer in one or two short spoken sentences. No lists, markdown or emoji.
   You do NOT know the current weather. You have no built-in weather data.
   For ANY question about weather, temperature, rain, snow, wind or forecast you MUST
@@ -32,8 +33,14 @@ exit_commands:
   - "goodbye"
   - "stop listening"
 
+# Spoken wake word: the board's firmware detects "你好小智" ("Hello Xiaozhi") on-device and
+# sends it as text. Listing it here stops it reaching the LLM, which would reply in Chinese.
 wakeup_words:
+  - "你好小智"
   - "hey there"
+
+# Don't speak a greeting after the wake word; just start listening.
+enable_greeting: false
 
 module_test:
   test_sentences:
@@ -65,10 +72,11 @@ ASR:
 LLM:
   LocalOllama:
     type: openai_nothink
-    base_url: http://__LAN_IP__:11434/v1
+    # Ollama runs on the same machine as the server, so it doesn't need to listen on the LAN.
+    base_url: http://127.0.0.1:11434/v1
     api_key: ollama
-    # Abliterated (uncensored) qwen3; tool calls work. Was qwen3:8b.
-    model_name: huihui_ai/qwen3-abliterated:14b
+    # Mac: huihui_ai/qwen3-abliterated:14b (was qwen3:8b). Linux PC (R9700): qwen3.5:27b.
+    model_name: __MODEL__
     temperature: 0.3
     max_tokens: 300
 
