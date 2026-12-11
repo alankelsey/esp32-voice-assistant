@@ -1,6 +1,6 @@
 # Overrides merged on top of xiaozhi-esp32-server's config.yaml.
 # Installed as main/xiaozhi-server/data/.config.yaml by scripts/install-server.sh,
-# which also replaces __LAN_IP__ with this machine's LAN address and __MODEL__ with the Ollama model.
+# which also replaces __LAN_IP__ with this machine's address (its LAN hostname on Linux).
 
 server:
   ip: 0.0.0.0
@@ -33,9 +33,12 @@ exit_commands:
   - "goodbye"
   - "stop listening"
 
-# Spoken wake word: the board's firmware detects "你好小智" ("Hello Xiaozhi") on-device and
-# sends it as text. Listing it here stops it reaching the LLM, which would reply in Chinese.
+# Spoken wake word: the board's firmware detects it on-device and sends its display text.
+# Listing it here stops it reaching the LLM. Custom firmware (Dec 10): "Hey Propagandhi";
+# the stock firmware's "你好小智" stays listed in case the board is flashed back.
 wakeup_words:
+  - "Hey Propagandhi"
+  - "hey propagandhi"
   - "你好小智"
   - "hey there"
 
@@ -72,11 +75,11 @@ ASR:
 LLM:
   LocalOllama:
     type: openai_nothink
-    # Ollama runs on the same machine as the server, so it doesn't need to listen on the LAN.
-    base_url: http://127.0.0.1:11434/v1
-    api_key: ollama
-    # Mac: huihui_ai/qwen3-abliterated:14b (was qwen3:8b). Linux PC (R9700): qwen3.5:27b.
-    model_name: __MODEL__
+    # local-llm-kit router (llm-router user service, 127.0.0.1:11440): easy turns go to the CPU model,
+    # hard ones to the shared 27b, or to the CPU/OpenRouter while coding holds the GPUs. It picks the model.
+    base_url: http://127.0.0.1:11440/v1
+    api_key: router
+    model_name: router
     temperature: 0.3
     max_tokens: 300
 

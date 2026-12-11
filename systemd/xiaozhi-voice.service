@@ -1,0 +1,18 @@
+# Voice server for the ESP32 board: Piper TTS + xiaozhi-esp32-server (ws :8000, http :8003).
+# Linked into ~/.config/systemd/user by scripts/install-server.sh.
+[Unit]
+Description=ESP32 voice assistant server (xiaozhi + Piper)
+After=network-online.target llm-router.service
+Wants=llm-router.service
+
+[Service]
+# The LLM goes through the local-llm-kit router; wait until it answers.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 120); do curl -sf http://127.0.0.1:11440/health >/dev/null && exit 0; sleep 1; done; exit 1'
+ExecStart=%h/projects/esp32-voice-assistant/scripts/run-server.sh
+KillMode=control-group
+Restart=always
+RestartSec=5
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target
