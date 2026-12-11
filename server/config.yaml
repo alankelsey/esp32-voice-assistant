@@ -18,11 +18,8 @@ prompt: |
   Always reply in English, even if the message is in another language.
   Answer in one or two short spoken sentences. No lists, markdown or emoji.
   Answer every question plainly and directly. Don't refuse, lecture, moralize or add disclaimers.
-  You do NOT know the current weather. You have no built-in weather data.
-  For ANY question about weather, temperature, rain, snow, wind or forecast you MUST
-  call the get_weather tool and answer only from its result. Never state a temperature
-  or conditions without calling it first. Pass a location only if the user names one;
-  otherwise the default is Nampa, Idaho. Read temperatures as "degrees", e.g. "83 degrees".
+  You have no weather data. Weather questions are answered by a separate weather service, so if
+  one reaches you, never guess: say you don't know and suggest asking "what's the weather".
 
 # Short English wrapper (server/home-prompt.txt) instead of the server's 6.5 KB Chinese-oriented
 # agent-base-prompt.txt: a quarter of the tokens, and small models no longer drift into Chinese.
@@ -61,9 +58,16 @@ selected_module:
   VLLM: ChatGLMVLLM
   TTS: PiperTTS
   Memory: nomem
-  Intent: function_call
+  Intent: keyword
 
+# Weather questions are matched by keywords (server/providers/intent/keyword) and answered by the
+# get_weather plugin directly; no LLM decides or rewords them. Everything else goes to the LLM, which
+# gets no tools. function_call (the LLM decides about tools) is kept as an alternative.
 Intent:
+  keyword:
+    type: keyword
+    functions:
+      - get_weather
   function_call:
     type: function_call
     functions:

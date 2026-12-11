@@ -1,4 +1,4 @@
-"""get_weather via Open-Meteo (no API key), in °F / mph.
+"""get_weather via Open-Meteo (no API key), in °F / mph, spoken directly (no LLM).
 
 Registers under the tool name "get_weather". The plugin loader imports modules
 alphabetically, so this file (get_weather_openmeteo) loads after upstream's
@@ -46,7 +46,11 @@ GET_WEATHER_FUNCTION_DESC = {
                 "location": {
                     "type": "string",
                     "description": "City name, optionally with state or country, e.g. 'Boise' or 'Portland, Oregon'.",
-                }
+                },
+                "day": {
+                    "type": "integer",
+                    "description": "0 for now and today (default), 1 for tomorrow.",
+                },
             },
             "required": [],
         },
@@ -71,12 +75,29 @@ def _geocode(client: httpx.Client, location: str):
     return (us or results)[0]
 
 
-def weather_report(location: str = None) -> str:
+def spoken_report(name: str, current: dict, daily: dict, day: int = 0) -> str:
+    """One or two plain sentences for the speaker (no symbols, so TTS reads them cleanly)."""
+    hi, lo = round(daily["temperature_2m_max"][day]), round(daily["temperature_2m_min"][day])
+    if day == 1:
+        sky = WMO.get(daily["weather_code"][1], "mixed conditions")
+        rain = daily.get("precipitation_probability_max", [None, None])[1]
+        chance = f", with a {rain} percent chance of rain or snow" if rain else ""
+        return f"Tomorrow in {name}: {sky}, a high of {hi} and a low of {lo} degrees{chance}."
+    sky = WMO.get(current["weather_code"], "unknown conditions")
+    return (
+        f"Right now in {name} it's {round(current['temperature_2m'])} degrees and {sky}, "
+        f"with wind at {round(current['wind_speed_10m'])} miles per hour. "
+        f"Today's high is {hi} and the low is {lo}."
+    )
+
+
+def weather_report(location: str = None, day: int = 0) -> str:
+    day = 1 if day == 1 else 0
     with httpx.Client(timeout=10) as client:
         if location and location.strip():
             place = _geocode(client, location)
             if not place:
-                return f"I couldn't find a place called {location}."
+                return f"Sorry, I couldn't find a place called {location}."
             name = ", ".join(x for x in (place.get("name"), place.get("admin1")) if x)
             lat, lon = place["latitude"], place["longitude"]
         else:
@@ -85,28 +106,22 @@ def weather_report(location: str = None) -> str:
         r = client.get(FORECAST_URL, params={
             "latitude": lat, "longitude": lon,
             "current": "temperature_2m,weather_code,wind_speed_10m",
-            "daily": "temperature_2m_max,temperature_2m_min",
+            "daily": "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max",
             "temperature_unit": "fahrenheit", "wind_speed_unit": "mph",
-            "timezone": "auto", "forecast_days": 1,
+            "timezone": "auto", "forecast_days": 2,
         })
         r.raise_for_status()
         d = r.json()
-
-    cur, daily = d["current"], d["daily"]
-    sky = WMO.get(cur["weather_code"], "unknown conditions")
-    return (
-        f"Weather for {name}: currently {round(cur['temperature_2m'])}°F and {sky}, "
-        f"wind {round(cur['wind_speed_10m'])} mph. "
-        f"Today's high {round(daily['temperature_2m_max'][0])}°F, low {round(daily['temperature_2m_min'][0])}°F."
-    )
+    return spoken_report(name, d["current"], d["daily"], day)
 
 
 @register_function("get_weather", GET_WEATHER_FUNCTION_DESC, ToolType.WAIT)
-def get_weather(location: str = None):
+def get_weather(location: str = None, day: int = 0):
+    # The sentence is spoken as is (Action.RESPONSE): no LLM rewords or invents the numbers.
     try:
-        report = weather_report(location)
+        report = weather_report(location, day)
     except Exception as e:
         logger.bind(tag=TAG).error(f"Open-Meteo request failed: {e}")
-        return ActionResponse(Action.REQLLM, "The weather service could not be reached.", None)
+        report = "Sorry, I can't reach the weather service right now."
     logger.bind(tag=TAG).info(report)
-    return ActionResponse(Action.REQLLM, report, None)
+    return ActionResponse(Action.RESPONSE, report, report)
