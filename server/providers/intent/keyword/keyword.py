@@ -4,6 +4,7 @@ No model decides about weather, so a small chat model can't skip the tool or inv
 Linked into xiaozhi-server/core/providers/intent/keyword by scripts/install-server.sh.
 """
 import json
+from pathlib import Path
 from typing import Dict, List
 
 from config.logger import setup_logging
@@ -15,6 +16,16 @@ TAG = __name__
 logger = setup_logging()
 
 CONTINUE = '{"function_call": {"name": "continue_chat"}}'
+# What the server feeds in when someone says only the wake word (enable_greeting: true).
+WAKE_GREETING = "嘿，你好呀"
+ANNOUNCE_FILE = Path.home() / ".config" / "esp32-voice" / "announce.txt"
+
+
+def _announcement_pending() -> bool:
+    try:
+        return ANNOUNCE_FILE.read_text(encoding="utf-8").strip() != ""
+    except OSError:
+        return False
 
 
 class IntentProvider(IntentProviderBase):
@@ -23,6 +34,8 @@ class IntentProvider(IntentProviderBase):
             content = json.loads(text).get("content", text) if text.strip().startswith("{") else text
         except (ValueError, AttributeError):
             content = text
+        if content.strip() == WAKE_GREETING and _announcement_pending():
+            return json.dumps({"function_call": {"name": "announce", "arguments": {}}})
         hit = match_weather(content)
         if hit is None:
             return CONTINUE

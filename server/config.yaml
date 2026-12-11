@@ -37,14 +37,17 @@ exit_commands:
 # Spoken wake word: the board's firmware detects it on-device and sends its display text.
 # Listing it here stops it reaching the LLM. Custom firmware (Dec 10): "Hey Propagandhi";
 # the stock firmware's "你好小智" stays listed in case the board is flashed back.
+# The server strips spaces and punctuation before comparing, so list the joined forms.
 wakeup_words:
-  - "Hey Propagandhi"
-  - "hey propagandhi"
+  - "HeyPropagandhi"
+  - "heypropagandhi"
+  - "Heypropagandhi"
   - "你好小智"
   - "hey there"
 
-# Don't speak a greeting after the wake word; just start listening.
-enable_greeting: false
+# A bare wake word starts a short turn: the keyword intent speaks a pending one-time announcement
+# (~/.config/esp32-voice/announce.txt, server/plugins/announce.py), otherwise the chat model says hello.
+enable_greeting: true
 
 module_test:
   test_sentences:
@@ -68,6 +71,7 @@ Intent:
     type: keyword
     functions:
       - get_weather
+      - announce
   function_call:
     type: function_call
     functions:
