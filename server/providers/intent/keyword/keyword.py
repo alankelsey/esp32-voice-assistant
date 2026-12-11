@@ -26,7 +26,7 @@ class IntentProvider(IntentProviderBase):
         hit = match_weather(content)
         if hit is None:
             return CONTINUE
-        args = {"day": hit["day"]}
+        args = {"when": hit["when"]}
         if hit["location"]:
             args["location"] = hit["location"]
         logger.bind(tag=TAG).info(f"weather intent: {args}")

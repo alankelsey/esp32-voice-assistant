@@ -1,6 +1,7 @@
 """Pure keyword matcher for weather questions (no xiaozhi imports, so it can be unit-tested).
 
-match_weather(text) -> {"location": str | None, "day": 0 | 1} for a weather question, else None.
+match_weather(text) -> {"location": str | None, "when": WHEN} for a weather question, else None, where WHEN is
+"now", "tonight", "tomorrow", "weekend", "week" or a weekday name ("monday" ... "sunday").
 """
 import re
 
@@ -12,7 +13,12 @@ STRONG = re.compile(
 )
 # Words that mean weather only next to an outdoor/time word: "how cold is it outside", "is it hot today".
 FEEL = re.compile(r"\b(cold|hot|warm|chilly|freezing|cool)\b", re.I)
-FEEL_CONTEXT = re.compile(r"\b(outside|out there|today|tomorrow|tonight|this (?:morning|afternoon|evening))\b|\bis it\b|\bwill it\b", re.I)
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+FEEL_CONTEXT = re.compile(
+    r"\b(outside|out there|today|tomorrow|tonight|this (?:morning|afternoon|evening)|weekend|this week|"
+    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\bis it\b|\bwill it\b",
+    re.I,
+)
 # Same words in a non-weather sense.
 NOT_WEATHER = re.compile(
     r"\b(cook\w*|oven|bak\w*|roast\w*|grill\w*|fever|body temperature|thermostat|fridge|freezer|water heater|"
@@ -21,27 +27,28 @@ NOT_WEATHER = re.compile(
 )
 TIME_WORDS = {
     "today", "tomorrow", "tonight", "now", "right", "the", "this", "morning", "afternoon", "evening",
-    "week", "weekend", "later", "outside", "like", "currently", "please",
+    "week", "weekend", "later", "outside", "like", "currently", "please", "on", "next", "few", "days",
+    "coming", "over", *WEEKDAYS, *(d + "'s" for d in WEEKDAYS),
 }
-PLACE = re.compile(r"\b(?:in|for|at|near|around)\s+([A-Za-z][A-Za-z .,'-]*)$", re.I)
+PREP = re.compile(r"\b(?:in|for|at|near|around)\s+", re.I)
+TRIM = TIME_WORDS | {"in", "for", "at", "near", "around"}
 
 
 def _location(text: str) -> str | None:
-    """The place after the last in/for/at, with time words trimmed from its end."""
+    """The place after an in/for/at, trying the last one first, with time words trimmed from its end."""
     t = re.sub(r"[?!.]+$", "", text.strip())
-    m = None
-    for m in PLACE.finditer(t):
-        pass
-    if not m:
-        return None
-    words = m.group(1).replace(",", " , ").split()
-    while words and (words[-1].lower() in TIME_WORDS or words[-1] == ","):
-        words.pop()
-    while words and words[0].lower() in {"the"}:
-        words.pop(0)
-    if not words or all(w.lower() in TIME_WORDS for w in words if w != ","):
-        return None
-    return " ".join(words).replace(" , ", ", ")
+    for m in reversed(list(PREP.finditer(t))):
+        rest = t[m.end():]
+        if not re.fullmatch(r"[A-Za-z][A-Za-z .,'-]*", rest):
+            continue
+        words = rest.replace(",", " , ").split()
+        while words and (words[-1].lower() in TRIM or words[-1] == ","):
+            words.pop()
+        while words and words[0].lower() == "the":
+            words.pop(0)
+        if words and not all(w.lower() in TRIM for w in words if w != ","):
+            return " ".join(words).replace(" , ", ", ")
+    return None
 
 
 def match_weather(text: str) -> dict | None:
@@ -49,5 +56,21 @@ def match_weather(text: str) -> dict | None:
         return None
     if not (STRONG.search(text) or (FEEL.search(text) and FEEL_CONTEXT.search(text))):
         return None
-    day = 1 if re.search(r"\btomorrow\b", text, re.I) else 0
-    return {"location": _location(text), "day": day}
+    return {"location": _location(text), "when": _when(text)}
+
+
+def _when(text: str) -> str:
+    """Which forecast the question is about."""
+    t = text.lower()
+    if re.search(r"\bweekend\b", t):
+        return "weekend"
+    if re.search(r"\b(this week|next week|next (?:few|couple of|\d+) days|coming days|week ahead|rest of the week)\b", t):
+        return "week"
+    for day in WEEKDAYS:
+        if re.search(rf"\b{day}\b", t):
+            return day
+    if re.search(r"\btomorrow\b", t):
+        return "tomorrow"
+    if re.search(r"\btonight\b", t):
+        return "tonight"
+    return "now"

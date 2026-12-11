@@ -6,8 +6,8 @@ This is a trial run while we wait for a dedicated LLM server. What we learn here
 ## Part 1 – Voice weather query
 Board (XiaoZhi firmware) → xiaozhi-esp32-server on the server machine (local STT → router → local TTS) → board.
 Weather is answered by tooling, not the LLM: a keyword intent (`server/providers/intent/keyword`) sends weather
-questions straight to `get_weather` (Open-Meteo, defaults to **Nampa, ID**, today or tomorrow), which speaks a fixed
-sentence. Everything else goes to the LLM, which gets no tools. Matcher tests: `uv run --with pytest pytest -q tests`.
+questions straight to `get_weather` (Open-Meteo, defaults to **Nampa, ID**; now, tonight, tomorrow, a weekday, the weekend or the next few days), which speaks a fixed
+sentence. Everything else goes to the LLM, which gets no tools. Tests: `uv run --with pytest --with httpx pytest -q tests`.
 
 ## Setup on Linux (Ubuntu PC with Ollama)
 Tested on Ubuntu 26.04 with an AMD Radeon AI PRO R9700 and Ollama running as a systemd service.
