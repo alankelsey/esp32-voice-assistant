@@ -24,6 +24,7 @@ XZ="${1:-$DEFAULT_XZ}/main/xiaozhi-server"
 # Plugin and provider are symlinked so edits in this repo take effect on restart.
 ln -sfn "$REPO/server/plugins/get_weather_openmeteo.py" "$XZ/plugins_func/functions/get_weather_openmeteo.py"
 ln -sfn "$REPO/server/providers/llm/openai_nothink" "$XZ/core/providers/llm/openai_nothink"
+ln -sfn "$REPO/server/home-prompt.txt" "$XZ/home-prompt.txt"
 
 mkdir -p "$XZ/data"
 sed -e "s/__LAN_IP__/$IP/g" "$REPO/server/config.yaml" > "$XZ/data/.config.yaml"

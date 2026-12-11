@@ -24,6 +24,10 @@ prompt: |
   or conditions without calling it first. Pass a location only if the user names one;
   otherwise the default is Nampa, Idaho. Read temperatures as "degrees", e.g. "83 degrees".
 
+# Short English wrapper (server/home-prompt.txt) instead of the server's 6.5 KB Chinese-oriented
+# agent-base-prompt.txt: a quarter of the tokens, and small models no longer drift into Chinese.
+prompt_template: home-prompt.txt
+
 system_error_response: "Sorry, I'm having trouble right now. Please try again in a moment."
 
 end_prompt:
@@ -87,6 +91,8 @@ TTS:
   PiperTTS:
     # piper.http_server, started by scripts/run-server.sh
     type: custom
+    # The server's prompt template tells the LLM to answer in this language; it defaults to Chinese.
+    language: English
     method: POST
     url: "http://127.0.0.1:5000/synthesize"
     params:
