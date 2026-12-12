@@ -74,3 +74,27 @@ def _when(text: str) -> str:
     if re.search(r"\btonight\b", t):
         return "tonight"
     return "now"
+
+
+# --- web search -------------------------------------------------------------------------------------------
+# Explicit search phrasing, or questions that need today's facts. General knowledge ("why is the sky blue")
+# stays with the chat model. Weather is matched first, by match_weather.
+SEARCH = [
+    re.compile(r"\b(search (?:the web |online |the internet )?for|look up|google|find out)\b", re.I),
+    re.compile(r"\b(latest|news|headlines?|breaking)\b", re.I),
+    re.compile(r"\bwho (?:won|is winning|is leading|leads|is ahead)\b", re.I),
+    re.compile(r"\b(?:what(?:'s| is| was) the score|final score|score of)\b", re.I),
+    re.compile(r"\b(?:what time|when) (?:does|do|is|are|will) .+\b(?:open|close|closing|opening|start|kick ?off)\b", re.I),
+    re.compile(r"\b(?:is|are) .+ open (?:now|today|tonight|tomorrow|on \w+)\b|\bopening hours\b|\bstore hours\b", re.I),
+    re.compile(r"\b(?:how much (?:is|are|does|do) .+ (?:cost|go for)|price of|stock price|how much is (?:a |an |the )?\w+ (?:right now|today))\b", re.I),
+    re.compile(r"\b(?:what(?:'s| is) (?:happening|going on)|what happened)\b.*\b(?:today|tonight|this week|yesterday|right now|in the news|in \w+)\b", re.I),
+    re.compile(r"\b(?:when is|when's) the next\b", re.I),
+]
+NOT_SEARCH = re.compile(r"\b(remember|forget|remind me|set a timer|timer|alarm)\b", re.I)
+
+
+def match_search(text: str) -> bool:
+    """True when the question should be answered from a web search."""
+    if not text or NOT_SEARCH.search(text) or match_weather(text) is not None:
+        return False
+    return any(p.search(text) for p in SEARCH)
