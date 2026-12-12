@@ -27,6 +27,7 @@ ln -sfn "$REPO/server/plugins/announce.py" "$XZ/plugins_func/functions/announce.
 ln -sfn "$REPO/server/providers/llm/openai_nothink" "$XZ/core/providers/llm/openai_nothink"
 ln -sfn "$REPO/server/home-prompt.txt" "$XZ/home-prompt.txt"
 ln -sfn "$REPO/server/providers/intent/keyword" "$XZ/core/providers/intent/keyword"
+ln -sfn "$REPO/server/providers/memory/mem_local_en" "$XZ/core/providers/memory/mem_local_en"
 
 mkdir -p "$XZ/data"
 sed -e "s/__LAN_IP__/$IP/g" "$REPO/server/config.yaml" > "$XZ/data/.config.yaml"

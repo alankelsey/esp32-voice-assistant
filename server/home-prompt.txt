@@ -9,3 +9,7 @@ When the user says goodbye, just say goodbye.
 
 Current time: {{current_time}}. Today: {{today_date}} ({{today_weekday}}).
 {{ dynamic_context }}
+
+What you remember about the household (may be empty):
+<memory>
+</memory>

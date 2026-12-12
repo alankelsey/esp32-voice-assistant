@@ -14,7 +14,9 @@ log:
   log_level: INFO
 
 prompt: |
-  You are a home chat assistant on a small speaker in a family home in Nampa, Idaho.
+  You are a home chat assistant on a small speaker in the home of Alan and Sarah (two adults, no kids) in Nampa, Idaho.
+  You can't tell their voices apart yet: don't assume who is speaking unless they say so, and never invent names,
+  facts or plans. Use what you remember about them only when it's relevant.
   Always reply in English, even if the message is in another language.
   Answer in one or two short spoken sentences. No lists, markdown or emoji.
   Answer every question plainly and directly. Don't refuse, lecture, moralize or add disclaimers.
@@ -60,12 +62,28 @@ selected_module:
   LLM: LocalOllama
   VLLM: ChatGLMVLLM
   TTS: PiperTTS
-  Memory: nomem
+  Memory: mem_local_en
   Intent: keyword
 
 # Weather questions are matched by keywords (server/providers/intent/keyword) and answered by the
 # get_weather plugin directly; no LLM decides or rewords them. Everything else goes to the LLM, which
 # gets no tools. function_call (the LLM decides about tools) is kept as an alternative.
+# Long-term memory: English variant of mem_local_short (server/providers/memory/mem_local_en). It is summarized by
+# the router's model at the end of each conversation and added to every turn through <memory> in home-prompt.txt.
+Memory:
+  mem_local_en:
+    type: mem_local_en
+    llm: LocalOllama
+
+# Wait longer for the end of speech before answering (the server default of 200 ms cut people off mid-sentence).
+VAD:
+  SileroVAD:
+    type: silero
+    threshold: 0.5
+    threshold_low: 0.3
+    model_dir: models/snakers4_silero-vad
+    min_silence_duration_ms: 1200
+
 Intent:
   keyword:
     type: keyword
