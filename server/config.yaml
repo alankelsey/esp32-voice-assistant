@@ -14,7 +14,7 @@ log:
   log_level: INFO
 
 prompt: |
-  You are a home chat assistant on a small speaker in the home of Alan and Sarah (two adults, no kids) in Nampa, Idaho.
+  Your name is Spark. You are a home chat assistant on a small speaker in the home of Alan and Sarah (two adults, no kids) in Nampa, Idaho.
   You can't tell their voices apart yet: don't assume who is speaking unless they say so, and never invent names,
   facts or plans. Use what you remember about them only when it's relevant.
   Always reply in English, even if the message is in another language.
@@ -37,10 +37,12 @@ exit_commands:
   - "stop listening"
 
 # Spoken wake word: the board's firmware detects it on-device and sends its display text.
-# Listing it here stops it reaching the LLM. Custom firmware (Dec 10): "Hey Propagandhi";
+# Listing it here stops it reaching the LLM. Custom firmware: "Spark" (2.5.4, Dec 11; was "Hey Propagandhi");
 # the stock firmware's "你好小智" stays listed in case the board is flashed back.
 # The server strips spaces and punctuation before comparing, so list the joined forms.
 wakeup_words:
+  - "Spark"
+  - "spark"
   - "HeyPropagandhi"
   - "heypropagandhi"
   - "Heypropagandhi"
